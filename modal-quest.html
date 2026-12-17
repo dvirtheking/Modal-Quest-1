@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Modal Quest</title><meta name="claude:search" content="An English grammar game about modal and semi-modal verbs. Players read short lessons, answer practice rounds with hearts and XP, and take a 25-question exam. A colorful quiz game on a purple background.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2b1d6e;--card:#fff;--ink:#1f1650;--sun:#ffd23f;--pink:#ff5d8f;--mint:#19c6a0;--sky:#3aa8ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0,#5b37c9,var(--bg) 60%);font:500 17px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);padding:14px}
+main{max-width:680px;margin:auto}h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.2;margin:.2em 0 .5em}h1{font-size:2.6rem;color:var(--sun)}
+.hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#fff;font-weight:800}
+.card{background:var(--card);border-radius:22px;padding:20px;margin:12px 0;box-shadow:0 8px 0 #0004;animation:pop .3s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+button,input,select{font:800 1rem Nunito,system-ui,sans-serif;border-radius:14px;padding:12px 16px}
+button{border:0;background:var(--sky);color:var(--ink);box-shadow:0 5px 0 #0004;cursor:pointer;transition:transform .12s}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(3px);box-shadow:none}button:focus-visible{outline:4px solid var(--pink)}button:disabled{cursor:default;transform:none}
+.y{background:var(--sun)}.p{background:var(--pink)}.g{background:var(--mint)}.w{background:#eeeaff}
+.opt{display:block;width:100%;margin:10px 0;text-align:left}input,select{width:100%;border:3px solid #cfc6ff;margin:6px 0}
+.bar{height:14px;background:#ddd6ff;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mint);transition:width .5s}
+.q{font-size:1.3rem;font-weight:800}.ok{background:#d5fbe9}.no{background:#ffe0e9;animation:shake .4s}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}html{background:var(--bg)}
+</style></head><body><main><div class="hud" id="hud"></div><div id="app"></div></main>
+<script>
+// Line format: type+level(1-3) | prompt | answer(s) / options. For "m" the first option is correct.
+const T={
+can:["Can / Can't","<b>Can</b> = ability, permission or possibility now. <b>Can't</b> = no ability or not allowed. Use the base verb: <i>She can swim. You can't park here.</i>","Think about ability or permission now.",`m1|Birds ___ fly, but pigs can't.|can|cans|can to
+m1|I'm sorry, I ___ hear you. It's too noisy.|can't|don't can|can't to
+m2|___ I borrow your pen, please?|Can|Do can|Am can
+f1|My sister is only one, so she ___ read yet. (negative of "can")|can't
+f1|Tom ___ speak three languages. (ability)|can
+c1|He cans play the guitar.|He can play the guitar.
+c2|Can you to help me?|Can you help me?
+t2|Parking is not allowed here. → You ___ park here.|can't
+r1|She can sings very well.|F|She can sing very well.
+r1|We can meet after school.|T`],
+could:["Could / Couldn't","<b>Could</b> = past ability, polite request or possibility. <b>Couldn't</b> = was not able to. <i>I could run fast as a child. Could you help me?</i>","Think about the past or polite requests.",`m1|When I was five, I ___ ride a bike.|could|can|could to
+m2|___ you open the window, please?|Could|Must|Ought
+m2|It was so dark that we ___ see anything.|couldn't|can't|didn't could
+f1|Yesterday I was ill, so I ___ go to school. (negative, past ability)|couldn't
+f2|Take an umbrella. It ___ rain later. (possibility, past form of "can")|could
+c2|I could swam when I was six.|I could swim when I was six.
+c2|She didn't could find her keys.|She couldn't find her keys.
+t2|He was able to count at the age of two. → He ___ count at the age of two.|could
+r1|Could you to repeat that?|F|Could you repeat that?
+r2|My grandfather could fix any radio.|T`],
+must:["Must / Mustn't","<b>Must</b> = strong obligation or a sure conclusion. <b>Mustn't</b> = it is forbidden. <i>You must stop. You mustn't cheat.</i> No <i>to</i> after must.","Think about rules, prohibition or certainty.",`m1|You ___ smoke in the hospital. It's forbidden.|mustn't|don't have to|might not
+m1|Drivers ___ stop at a red light.|must|might|would
+m3|She has worked all night. She ___ be exhausted.|must|mustn't|can't
+f1|It's a secret. You ___ tell anyone. (prohibition with "must")|mustn't
+f2|I ___ remember to call Grandma. It's very important. (strong obligation)|must
+c1|You must to wear a helmet.|You must wear a helmet.
+c2|He musts finish today.|He must finish today.
+t2|Don't touch the wires! → You ___ touch the wires.|mustn't|must not
+r1|We mustn't be late for the exam.|T
+r2|Students must to listen carefully.|F|Students must listen carefully.`],
+should:["Should / Shouldn't","<b>Should</b> = advice or a good idea. <b>Shouldn't</b> = a bad idea. <i>You should rest. You shouldn't skip breakfast.</i>","Think about advice.",`m1|You have a fever. You ___ see a doctor.|should|would|can't
+m1|You ___ eat so many sweets. It's unhealthy.|shouldn't|couldn't|don't should
+m2|What ___ I wear to the party? I need advice.|should|am|ought
+f1|It's late. You ___ go to bed. (advice)|should
+f1|You ___ shout at your little brother. (advice: bad idea)|shouldn't
+c1|You should studies for the test.|You should study for the test.
+c2|She doesn't should worry.|She shouldn't worry.|She should not worry.
+t2|My advice is to drink more water. → You ___ drink more water.|should|ought to
+r1|He should to apologize.|F|He should apologize.
+r2|Should we take a taxi?|T`],
+may:["May / Might","<b>May</b> and <b>might</b> = possibility (might is often less certain). <b>May I…?</b> = polite permission. <i>It may snow. I might come.</i>","Think about possibility or formal permission.",`m1|Take a coat. It ___ be cold tonight.|might|mights|might to
+m2|___ I leave the room, sir?|May|Will be|Ought
+m3|I'm not sure where Ana is. She ___ be in the library.|may|must to|mays
+f1|___ I come in? (very polite permission, starts with M)|May
+f2|I haven't decided. I ___ not go. (possibility, starts with "mi")|might
+c2|It may rains tomorrow.|It may rain tomorrow.
+c2|He mights be at home.|He might be at home.
+t3|Perhaps they will win. → They ___ win.|may|might|could
+r2|She might to call you.|F|She might call you.
+r2|This answer may not be correct.|T`],
+will:["Will / Would","<b>Will</b> = future, promises and quick decisions. <b>Would</b> = polite requests and offers, imagined situations, past of will. <i>I'll help. Would you like tea?</i>","Think about the future, offers or imagined situations.",`m1|I promise I ___ call you tonight.|will|would to|am
+m1|___ you like some juice?|Would|Will|Do
+m3|If I had a million dollars, I ___ travel the world.|would|will|am going
+f1|Don't worry, I ___ help you. (promise about the future)|will
+f2|I ___ like a glass of water, please. (polite request)|would
+c2|I will to visit you soon.|I will visit you soon.
+c3|She said she will come the next day, but she never did. (Fix the reported past.)|She said she would come the next day, but she never did.
+t3|"I will be there," he said. → He said that he ___ be there.|would
+r1|Will you marry me?|T
+r2|He wills be fifteen next week.|F|He will be fifteen next week.`],
+haveto:["Have to / Has to","<b>Have to / has to</b> = obligation, often from rules or situations. Use <b>has to</b> with he, she, it. Past: <b>had to</b>. Question: <i>Do you have to…?</i>","Think about obligation and who the subject is.",`m1|My dad ___ get up at six for work.|has to|have to|has
+m1|We ___ wear uniforms at our school.|have to|has to|must to
+m2|___ she have to work on Sundays?|Does|Has|Is
+f1|I ___ do my homework now. (obligation with "have")|have to
+f2|Yesterday we ___ walk home because the bus broke down. (past obligation)|had to
+c1|She have to leave early.|She has to leave early.
+c2|Does he has to pay?|Does he have to pay?
+t2|It is necessary for Sam to practise. → Sam ___ practise.|has to|needs to|must
+r1|He has to feeds the dog.|F|He has to feed the dog.
+r2|Do we have to bring a calculator?|T`],
+dont:["Don't / Doesn't have to","<b>Don't / doesn't have to</b> = not necessary (you can if you want). Different from <b>mustn't</b> = forbidden.","Is it unnecessary, or forbidden?",`m1|Tomorrow is Saturday, so I ___ get up early.|don't have to|mustn't|doesn't have to
+m2|Entry is free. You ___ pay.|don't have to|mustn't|haven't to
+m2|Lucy ___ cook tonight because we're eating out.|doesn't have to|don't have to|mustn't
+f1|He ___ wear a tie. It's optional. (not necessary, "have")|doesn't have to
+f2|You ___ come if you're busy. (not necessary, "have")|don't have to
+c2|She don't have to go.|She doesn't have to go.
+c2|He doesn't has to wait.|He doesn't have to wait.
+t3|It isn't necessary for us to hurry. → We ___ hurry.|don't have to|do not need to|don't need to|needn't
+r2|"You mustn't come" means the same as "You don't have to come."|F|Mustn't means forbidden; don't have to means not necessary.
+r1|They don't have to take the test.|T`],
+need:["Need to","<b>Need to</b> = it is necessary. It behaves like a normal verb: <i>He needs to sleep. I don't need to go. Do you need to leave?</i>","Think about necessity and verb agreement.",`m1|Plants ___ get water to grow.|need to|needs to|need
+m1|He ___ buy a new bag. This one is broken.|needs to|need to|needs
+m2|___ you need to use the computer?|Do|Are|Have
+f1|She ___ study more. (necessary, "need")|needs to
+f3|We ___ book a ticket. It's free to walk in. (negative of "need to")|don't need to|do not need to|needn't
+c1|I need go now.|I need to go now.
+c2|He don't need to hurry.|He doesn't need to hurry.
+t2|It is necessary for me to charge my phone. → I ___ charge my phone.|need to|have to|must
+r2|Does she needs to sign here?|F|Does she need to sign here?
+r1|You need to be careful.|T`],
+ought:["Ought to","<b>Ought to</b> = advice or what is right, like <b>should</b>, but slightly more formal. Negative: <b>ought not to</b>.","Think about advice, a bit formal.",`m1|You ___ thank her for the gift.|ought to|ought|ought for
+m2|We ___ waste water.|ought not to|ought to not|don't ought to
+m2|He ought to ___ harder.|try|tries|trying
+f1|You ought ___ see that film. It's great.|to
+f2|They ___ to respect the rules. (advice, starts with "o")|ought
+c2|She oughts to rest.|She ought to rest.
+c2|You ought apologize to him.|You ought to apologize to him.
+t3|You shouldn't be so rude. → You ___ be so rude.|ought not to
+r2|I ought to visiting my aunt.|F|I ought to visit my aunt.
+r3|We ought not to judge people quickly.|T`],
+able:["Be able to","<b>Be able to</b> = ability in any tense: <i>am able to, was able to, will be able to, has been able to</i>. Use it where <b>can</b> is impossible.","Think about ability and tense.",`m1|One day people will ___ live on Mars.|be able to|can|able to
+m2|I haven't ___ sleep well lately.|been able to|could|can
+m2|She ___ to solve the puzzle yesterday.|was able|could|can
+f2|After the course, you will be ___ to type fast.|able
+f3|He has never ___ able to whistle. (form of "be")|been
+c2|I will can help you tomorrow.|I will be able to help you tomorrow.
+c2|They are able swim.|They are able to swim.
+t3|The baby can't walk yet. → The baby isn't ___ walk yet.|able to
+r2|I would like to can drive.|F|I would like to be able to drive.
+r1|She is able to run ten kilometres.|T`]};
+const names={m:"Multiple choice",f:"Fill in the blank",c:"Correct the mistake",t:"Sentence transformation",r:"True or false"},levels=["","Easy","Medium","Hard"];
+const Q=[];for(const k in T)T[k][3].split("\n").forEach((l,i)=>{const [a,p,...x]=l.split("|");Q.push({id:k+i,k,type:a[0],lv:+a[1],p,x})});
+Object.keys(names).forEach(t=>Q.filter(q=>q.type==t).sort((a,b)=>a.lv-b.lv).forEach((q,i,l)=>q.lv=1+(i*3/l.length|0)));
+let S={xp:0,best:{},wrong:[],done:{},exam:0},G;
+try{S={...S,...JSON.parse(localStorage.getItem("modalQuest")||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem("modalQuest",JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const norm=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\bcan't\b|\bcan not\b/g,"cannot").replace(/\bwon't\b/g,"will not").replace(/n't\b/g," not").replace(/\bi'll\b/g,"i will").replace(/[.,!?"]/g,"").replace(/\s+/g," ").trim();
+const answers=q=>q.type=="m"?[q.x[0]]:q.type=="r"?[q.x[0]=="T"?"True":"False"]:q.x;
+const good=(q,v)=>answers(q).some(a=>norm(a)==norm(v));
+const why=q=>(q.type=="r"&&q.x[1]?`<p><b>Correction:</b> ${q.x[1]}</p>`:"")+`<p>${T[q.k][1]}</p>`;
+function show(h){const L=1+(S.xp/200|0);$("#hud").innerHTML=`<span>⭐ Level ${L}</span><span>${S.xp} XP</span><span>Best exam: ${S.exam}/100</span>`;$("#app").innerHTML=h;scrollTo(0,0)}
+const back=`<button class="w" onclick="home()">Main menu</button>`;
+function home(){G=null;show(`<h1>Modal Quest</h1><div class="card"><h2>Train for your test</h2><p>${Q.length} questions on modals and semi-modals. Learn first, practise, then take the exam. XP from practice: ${levels.slice(1).map((n,i)=>`${n} best ${S.best[i+1]||0}`).join(", ")}.</p>
+<div class="grid"><button class="y" onclick="lessons()">📘 Learning mode</button><button class="p" onclick="exam()">🏆 Exam mode</button><button class="g" onclick="retry()">🔁 Retry mistakes (${S.wrong.length})</button></div></div>
+<div class="card"><h2>Practice arena</h2><label>Difficulty<select id="lv"><option value="1">Easy</option><option value="2">Medium</option><option value="3">Hard</option></select></label>
+<label>Question type<select id="ty"><option value="">Mixed questions</option>${Object.entries(names).map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
+<button class="y" onclick="practice()">▶ Start round</button></div>
+<button class="w" onclick="reset(this)">Reset progress</button>`)}
+function reset(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to erase everything";return}S={xp:0,best:{},wrong:[],done:{},exam:0};save();home()}
+function lessons(){show(`<div class="card"><h2>Choose a lesson</h2><div class="grid">${Object.entries(T).map(([k,t])=>`<button class="${S.done[k]?"g":"w"}" onclick="lesson('${k}')">${S.done[k]?"✅ ":""}${t[0]}</button>`).join("")}</div></div>${back}`)}
+function lesson(k){show(`<div class="card"><h2>${T[k][0]}</h2><p>${T[k][1]}</p><button class="y" onclick="start(mix(Q.filter(q=>q.k=='${k}')).slice(0,6),{lesson:'${k}'})">Check my understanding</button></div><button class="w" onclick="lessons()">All lessons</button>`)}
+function practice(){const lv=+$("#lv").value,ty=$("#ty").value;start(mix(Q.filter(q=>q.lv==lv&&(!ty||q.type==ty))).slice(0,10),{lv})}
+function retry(){const l=Q.filter(q=>S.wrong.includes(q.id));l.length?start(mix(l).slice(0,10),{}):show(`<div class="card"><h2>No mistakes to retry</h2><p>Play a round or an exam. Questions you miss will appear here.</p></div>${back}`)}
+function exam(){const l=Object.keys(names).flatMap(t=>mix(Q.filter(q=>q.type==t)).slice(0,5));start(mix(l),{exam:true})}
+function start(list,o){G={...o,list,i:0,hearts:3,streak:0,score:0,right:0,log:[]};ask()}
+function ask(){const q=G.list[G.i];G.lock=false;
+let h=`<div class="card"><div class="bar"><i style="width:${G.i/G.list.length*100}%"></i></div><p><b>Question ${G.i+1} of ${G.list.length}</b> · ${names[q.type]}${G.exam?"":` · ${"❤️".repeat(G.hearts)}${"🖤".repeat(3-G.hearts)} · 🔥 ${G.streak} · ${G.score} pts`}</p>
+<p class="q">${q.p}</p>`;
+if(q.type=="m"||q.type=="r"){G.opts=q.type=="m"?mix(q.x):["True","False"];h+=(q.type=="r"?"<p>Is this correct?</p>":"")+G.opts.map((v,i)=>`<button class="opt w" aria-pressed="false" onclick="pick(${i},this)">${esc(v)}</button>`).join("")}
+else h+=`<p>${q.type=="c"?"Rewrite the whole sentence correctly.":"Type only the missing word(s)."}</p><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" onkeydown="if(event.key=='Enter'&&!event.repeat){event.preventDefault();submit()}">`;
+G.val="";h+=`<p><button class="y" id="go" onclick="submit()">Submit answer</button> ${G.exam?"":`<button class="w" onclick="this.outerHTML='<p>💡 ${esc(T[q.k][2]).replace(/'/g,"")}</p>'">Hint</button>`}</p><div id="fb"></div></div><button class="w" onclick="home()">Quit</button>`;show(h)}
+function pick(i,b){if(G.lock)return;G.val=G.opts[i];document.querySelectorAll(".opt").forEach(e=>{e.className="opt w";e.setAttribute("aria-pressed","false")});b.className="opt y";b.setAttribute("aria-pressed","true")}
+function submit(){if(G.lock)return;const q=G.list[G.i],v=$("#in")?$("#in").value.trim():G.val;if(!v){$("#fb").innerHTML="<p>Choose or type an answer first.</p>";return}
+G.lock=true;const ok=good(q,v);G.log.push({q,v,ok});
+if(ok){G.right++;S.wrong=S.wrong.filter(x=>x!=q.id)}else if(!S.wrong.includes(q.id))S.wrong.push(q.id);
+if(G.exam){save();return next()}
+let pts=0;if(ok){G.streak++;const bonus=G.streak>2?Math.min(G.streak-2,5)*5:0;pts=5+q.lv*5+bonus;G.score+=pts;S.xp+=pts}else{G.streak=0;G.hearts--}
+save();$("#go").remove();document.querySelectorAll(".opt,#in").forEach(e=>e.disabled=true);
+$("#fb").innerHTML=`<div class="card ${ok?"ok":"no"}" role="status"><h3>${ok?`Correct! +${pts} XP`:"Not quite"}</h3>${ok?"":`<p>Correct answer: <b>${esc(answers(q)[0])}</b></p>`}${why(q)}<button class="g" onclick="next()">Continue</button></div>`}
+function next(){G.i++;if(G.i<G.list.length&&(G.exam||G.hearts>0))ask();else finish()}
+function review(l){return l.map(e=>`<div class="card no"><p><b>${e.q.p}</b></p><p>Your answer: ${esc(e.v)}<br>Correct answer: <b>${esc(answers(e.q)[0])}</b></p>${why(e.q)}</div>`).join("")}
+function finish(){const bad=G.log.filter(e=>!e.ok);let h;
+if(G.exam){const grade=G.right*4;S.exam=Math.max(S.exam,grade);save();
+const by={};G.log.forEach(e=>{const t=by[e.q.k]||(by[e.q.k]=[0,0]);t[1]++;if(e.ok)t[0]++});
+h=`<div class="card"><h2>Your grade: ${grade}/100</h2><p>${grade>=85?"Excellent! You're ready.":grade>=60?"Good work. Review the weak topics below.":"Keep training. Start with the lessons for your weak topics."}</p><h3>Topic breakdown</h3>${Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([k,[r,n]])=>`<p>${T[k][0]}: ${r}/${n} ${r<n?`<button class="p" onclick="lesson('${k}')">Practise this</button>`:"✅"}</p><div class="bar"><i style="width:${r/n*100}%"></i></div>`).join("")}</div>${bad.length?"<h2 style='color:#fff'>Your mistakes</h2>"+review(bad):""}`}
+else{const out=G.hearts<1;if(G.lv)S.best[G.lv]=Math.max(S.best[G.lv]||0,G.score);if(G.lesson&&!out&&G.right/G.list.length>=.6)S.done[G.lesson]=true;save();
+h=`<div class="card"><h2>${out?"💔 Out of hearts":"🎉 Round complete"}</h2><p>${G.right} of ${G.log.length} correct. ${G.score} XP earned.</p>${bad.length?`<button class="g" onclick="retry()">Retry mistakes</button>`:""}</div>`}
+show(h+back)}
+home();
+</script></body></html>
